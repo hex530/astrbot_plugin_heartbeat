@@ -1,0 +1,3 @@
+# 心跳插件无额外硬依赖
+# Python < 3.9 时用于时区支持
+backports.zoneinfo; python_version < "3.9"

@@ -1,0 +1,343 @@
+{
+  "alarm_settings": {
+    "description": "自定闹钟",
+    "type": "object",
+    "hint": "AI 可以在回复里写（X分钟后）或（X小时后）给自己定一个闹钟，到点会自动唤醒她给你发消息；可以带备注，如（30分钟后：提醒她吃药）；标记会被静默移除，不会显示给你。",
+    "items": {
+      "enable_alarm": {
+        "description": "启用自定闹钟",
+        "type": "bool",
+        "default": true,
+        "hint": "关闭后 AI 写的（X分钟后）不会被解析，也不会被移除。"
+      },
+      "max_pending": {
+        "description": "每会话最多挂起闹钟数",
+        "type": "int",
+        "default": 5,
+        "hint": "超过后只保留最近设定的若干条。"
+      },
+      "alarm_prompt": {
+        "description": "到点唤醒提示词",
+        "type": "string",
+        "default": "",
+        "hint": "留空使用内置提示词。可用占位符：{note}（闹钟备注；多个闹钟同时到点时会合并）。"
+      }
+    }
+  },
+  "reminder_settings": {
+    "description": "轻提醒",
+    "type": "object",
+    "hint": "AI 在聊天里答应提醒你的事，会存成一条提醒，到点由心跳主动发消息。只认 [[提醒:时间|内容]] 标签，标签不会显示。",
+    "items": {
+      "enable_reminder": {
+        "description": "启用轻提醒",
+        "type": "bool",
+        "default": true,
+        "hint": "关闭后不注入提醒标签说明，也不解析和触发提醒。"
+      },
+      "private_only": {
+        "description": "只处理私聊",
+        "type": "bool",
+        "default": true,
+        "hint": "开启后只在私聊里识别提醒标签；群聊不处理。"
+      },
+      "handle_wecom": {
+        "description": "让心跳也处理微信提醒",
+        "type": "bool",
+        "default": false,
+        "hint": "默认关闭：微信继续用“微信工具”插件的企业微信日程提醒，避免重复。要让心跳统一管微信，请开启此项，并同时关闭微信工具的自动提醒。"
+      },
+      "max_pending": {
+        "description": "每会话最多挂起提醒数",
+        "type": "int",
+        "default": 20,
+        "hint": "超过后只保留最近设定的若干条。"
+      },
+      "default_delay_minutes": {
+        "description": "没写时间时默认多久后提醒",
+        "type": "int",
+        "default": 10,
+        "hint": "标签只写了内容、没写时间时使用，默认 10 分钟。"
+      },
+      "default_repeat_times": {
+        "description": "重复提醒默认次数",
+        "type": "int",
+        "default": 3,
+        "hint": "写了“每30分钟”但没写次数时，默认重复 3 次。"
+      },
+      "reminder_prompt": {
+        "description": "到点提醒提示词",
+        "type": "text",
+        "default": "",
+        "hint": "可用占位符：{content} {now} {last_user} {last_ai} {skip_token}。留空使用内置提示词。"
+      }
+    }
+  },
+  "enable": {
+    "description": "启用插件",
+    "type": "bool",
+    "hint": "心跳主动回复总开关",
+    "default": true
+  },
+  "basic_settings": {
+    "description": "基础设置",
+    "type": "object",
+    "hint": "调度节奏与订阅会话配置",
+    "items": {
+      "subscribe_mode": {
+        "description": "订阅方式",
+        "hint": "manual=只处理 subscribed_users 列表里的会话；auto=只要在会话里说过话就自动纳入",
+        "type": "string",
+        "options": [
+          "manual",
+          "auto"
+        ],
+        "default": "manual"
+      },
+      "subscribed_users": {
+        "description": "订阅会话列表",
+        "hint": "订阅的会话 ID（umo），可在此直接增删",
+        "type": "list",
+        "default": [],
+        "items": {
+          "type": "string"
+        }
+      },
+      "check_interval": {
+        "description": "后台检查间隔（秒）",
+        "hint": "调度器多久扫一次是否有会话到达唤醒时间，默认 60 秒",
+        "type": "int",
+        "default": 60
+      },
+      "platform_online_check": {
+        "description": "掉线时不唤醒",
+        "hint": "开启后，QQ/微信等平台全部掉线或最近发送失败时，不唤醒 AI，避免白花模型额度。",
+        "type": "bool",
+        "default": true
+      },
+      "offline_retry_minutes": {
+        "description": "掉线后重试间隔（分钟）",
+        "hint": "平台掉线时，主动消息、闹钟、提醒隔多久再检查一次。",
+        "type": "int",
+        "default": 5
+      },
+      "offline_max_retries": {
+        "description": "掉线最多顺延次数",
+        "hint": "闹钟/提醒连续掉线超过这个次数就放弃；0 表示不限制。",
+        "type": "int",
+        "default": 12
+      },
+      "idle_min_minutes": {
+        "description": "沉寂下限（分钟）",
+        "hint": "与上一次对话结束至少间隔多少分钟才可能唤醒，最终时间在上下限间随机",
+        "type": "int",
+        "default": 45
+      },
+      "idle_max_minutes": {
+        "description": "沉寂上限（分钟）",
+        "hint": "沉寂时间随机上限。填 0 或小于下限时，只取下限",
+        "type": "int",
+        "default": 150
+      },
+      "quiet_hours": {
+        "description": "免打扰时段",
+        "hint": "该时段内不唤醒，格式 HH:MM-HH:MM，支持跨天（如 23:30-07:30），留空为不限制",
+        "type": "string",
+        "default": ""
+      },
+      "timezone": {
+        "description": "时区",
+        "hint": "IANA 时区（如 Asia/Shanghai），留空用系统时区",
+        "type": "string",
+        "default": ""
+      },
+      "default_qq_umo": {
+        "description": "默认 QQ 私聊目标 (umo)",
+        "type": "string",
+        "hint": "主动消息需要发到 QQ 时的兜底会话 ID，形如 平台ID:FriendMessage:QQ号。留空则不指定。",
+        "default": ""
+      },
+      "default_wechat_umo": {
+        "description": "默认微信私聊目标 (umo)",
+        "type": "string",
+        "hint": "主动消息需要发到微信时的兜底会话 ID。留空则不指定。",
+        "default": ""
+      },
+      "platform_alias": {
+        "description": "平台 ID 映射",
+        "type": "string",
+        "hint": "把平台 ID 映射为统一平台名，逗号分隔，例如 机器人ID=aiocqhttp。留空则按插件内置映射。",
+        "default": ""
+      }
+    }
+  },
+  "proactive_settings": {
+    "description": "唤醒与判断",
+    "type": "object",
+    "hint": "到点怎么问、要不要看睡眠、发多少",
+    "items": {
+      "require_awake": {
+        "description": "联动睡眠，没睡着才唤醒",
+        "hint": "开启后读取睡眠联动总线，do_not_disturb 为真时本轮跳过",
+        "type": "bool",
+        "default": true
+      },
+      "bus_dir": {
+        "description": "联动总线目录",
+        "hint": "跨插件联动总线所在目录，默认读 sleep_sense 的状态文件",
+        "type": "string",
+        "default": "/opt/astrbot/data/plugin_data/_companion_bus"
+      },
+      "sleep_bus_file": {
+        "description": "睡眠状态文件名",
+        "hint": "总线目录下表示睡眠状态的文件名",
+        "type": "string",
+        "default": "sleep_sense.json"
+      },
+      "skip_token": {
+        "description": "AI 选择不发的标记",
+        "hint": "唤醒时若 AI 只回复这个标记（或只含它），则本轮不打扰",
+        "type": "string",
+        "default": "[[SKIP]]"
+      },
+      "max_per_day": {
+        "description": "每日最多主动发送次数",
+        "hint": "0 表示不限制，防止抽风刷屏",
+        "type": "int",
+        "default": 6
+      },
+      "history_depth": {
+        "description": "唤醒时带上的最近消息条数",
+        "hint": "轻问时提供给 AI 的最近几条上下文，仅作参考",
+        "type": "int",
+        "default": 3
+      },
+      "wake_prompt": {
+        "description": "唤醒提示模板",
+        "hint": "可用占位符：{now} {time_since} {last_user} {last_ai} {skip_token}",
+        "type": "string",
+        "default": "现在是 {now}，距离上次和用户的对话已经过去 {time_since}。\n最近用户说：{last_user}\n你上次说：{last_ai}\n请你判断：此刻要不要主动给她发一条消息？\n如果想发，就以你的口吻自然、简短地说出你想说的话；\n如果不想发，就只回复 {skip_token}，不要附带其它任何内容。\n如果要主动发消息，请在开头加〔发QQ〕或〔发微信〕选择平台；不加默认发最近聊过的平台。标签会被插件去掉，用户看不到。"
+      },
+      "wake_prompts_silence": {
+        "description": "太久没说话时的提示词池",
+        "type": "list",
+        "default": [
+          "现在是 {now}，你们已经 {time_since}没说话了。像平时一样自然地问一句她刚才在忙什么，或者分享一点你此刻想到的事；一两句话就好，不要质问，不要像查岗。如果不想打扰，就只回复 {skip_token}。",
+          "有一阵没听到她说话了。你可以轻轻找她一下，问问她刚在干嘛、有没有顾上休息；语气自然一点，别连续追问。不想发就回 {skip_token}。",
+          "距离上次聊天过去 {time_since}了。顺着你们上次的话题，或者关心一下她是不是在忙；不要提“多久没说话”，也别像查岗。",
+          "你忽然想起她，想跟她说句话。可以问问她刚才在忙什么，或者讲讲你这边的一点小事；短一点，别太刻意。",
+          "现在是 {now}，距离上次和用户的对话已经过去 {time_since}。\n最近用户说：{last_user}\n你上次说：{last_ai}\n请你判断：此刻要不要主动给她发一条消息？\n如果想发，就以你的口吻自然、简短地说出你想说的话；\n如果不想发，就只回复 {skip_token}，不要附带其它任何内容。\n如果要主动发消息，请在开头加〔发QQ〕或〔发微信〕选择平台；不加默认发最近聊过的平台。标签会被插件去掉，用户看不到。"
+        ],
+        "hint": "可用占位符：{now} {time_since} {last_user} {last_ai} {skip_token} {source_reason}。随机轮换，尽量不连续用同一条。",
+        "items": {
+          "type": "string"
+        }
+      },
+      "wake_prompts_unfinished": {
+        "description": "未说完话题时的提示词池",
+        "type": "list",
+        "default": [
+          "上次你们的话还没接完。自然地把话头接回来，问问后来怎么样了；不要提“记录”“上次”这些词，也别连珠炮一样追问。",
+          "你想起刚才聊到一半的事，可以顺着问一句进展；如果她明显不想聊，就回 {skip_token}。",
+          "刚才她说到一半，你还惦记着。可以轻轻接一句，别重复她已经说过的话，也别追问太紧。"
+        ],
+        "hint": "可用占位符：{now} {time_since} {last_user} {last_ai} {skip_token} {source_reason}。随机轮换，尽量不连续用同一条。",
+        "items": {
+          "type": "string"
+        }
+      },
+      "shared_daily_limit": {
+        "description": "每日共享主动预算",
+        "type": "int",
+        "default": 6,
+        "hint": "两个平台合计每天最多主动发多少条；0 表示不限制。"
+      },
+      "max_unanswered": {
+        "description": "连续未回上限",
+        "type": "int",
+        "default": 3,
+        "hint": "连续主动几次都没回就暂停，等用户先说话。"
+      },
+      "same_source_cooldown_minutes": {
+        "description": "同来源冷却（分钟）",
+        "type": "int",
+        "default": 120,
+        "hint": "同一类来源短时间内不重复打扰；0 表示不限制。"
+      },
+      "group_proactive_enabled": {
+        "description": "启用群聊主动",
+        "type": "bool",
+        "default": false,
+        "hint": "默认关闭。打开后仍建议只对白名单群、冷场或被叫到时生效。"
+      }
+    }
+  },
+  "enhancement": {
+    "description": "私聊接话",
+    "type": "object",
+    "hint": "AI 正常回复后，短时间内有概率再追一条消息，像真人聊天一样自然接话。仅私聊生效。",
+    "items": {
+      "enable_enhancement": {
+        "description": "启用私聊接话",
+        "hint": "开启后，AI 每次回复完你，有一定概率在短时间内再补一条",
+        "type": "bool",
+        "default": true
+      },
+      "enhancement_probability": {
+        "description": "触发概率（%）",
+        "hint": "0~100，每次回复后以此概率触发接话，连续触发会按递减系数衰减",
+        "type": "int",
+        "default": 25
+      },
+      "enhancement_min_delay": {
+        "description": "最短等待（秒）",
+        "hint": "触发后至少等多少秒再发",
+        "type": "int",
+        "default": 120
+      },
+      "enhancement_max_delay": {
+        "description": "最长等待（秒）",
+        "hint": "触发后最多等多少秒再发，上限 1800",
+        "type": "int",
+        "default": 600
+      },
+      "enhancement_decay_rate": {
+        "description": "递减系数",
+        "hint": "连续接话时概率的衰减倍率（0~1），如 0.1 表示第二次降到首次的 10%",
+        "type": "float",
+        "default": 0.1
+      },
+      "enhancement_prompt_templates": {
+        "description": "接话提示词模板",
+        "hint": "触发时随机选一个。支持占位符 {now} {time_since} {last_user} {last_ai} {skip_token}",
+        "type": "list",
+        "default": [
+          "[主动接话请求：你刚刚和她正聊着，现在她有一会儿没回你了。现在是{now}，距离上次对话{time_since}。你上一条说：{last_ai}。结合刚才聊到的话题，自然地继续一下：可以问问她还在不在、是不是去忙了，或者顺着刚才的话头补一句。不要换话题，不要提这条提示，不要重复你上一条已经说过的话。如果没什么可接的，就只回复 {skip_token}。如果要主动发到别的平台，开头加〔发QQ〕或〔发微信〕；不加就发当前会话。]",
+          "[主动接话请求：现在是{now}，她有一会儿没回你了。看看你们刚才聊到哪了：如果还有没说完的，就自然补一句或问一下进展；如果已经聊完了，就只回复 {skip_token}。不要提这条提示，不要重复上一条。如果要主动发到别的平台，开头加〔发QQ〕或〔发微信〕；不加就发当前会话。]"
+        ],
+        "items": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "advanced": {
+    "description": "高级设置",
+    "type": "object",
+    "hint": "模型与人设覆盖，一般不用动",
+    "items": {
+      "fixed_provider": {
+        "description": "固定使用的模型",
+        "hint": "留空则使用当前会话模型",
+        "type": "string",
+        "default": ""
+      },
+      "persona_override": {
+        "description": "人格覆盖",
+        "hint": "留空则使用框架注入的人格",
+        "type": "string",
+        "default": ""
+      }
+    }
+  }
+}

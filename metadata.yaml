@@ -1,0 +1,6 @@
+name: astrbot_plugin_heartbeat
+display_name: 心跳 · 主动回复
+desc: 轻量的主动回复插件：优先从提醒、闹钟、未说完的话题、太久没说话等来源形成候选，过免打扰/睡眠/共享预算/未回降速/冷却后，再让 AI 决定要不要主动发；支持提示词池轮换、[[NEXT:90]] 自约下次、私聊接话、自定闹钟与轻提醒。平台掉线时不唤醒模型，避免空耗额度。
+version: 1.6.0
+author: 夕小柠
+repo: https://github.com/hex530/astrbot_plugin_heartbeat
